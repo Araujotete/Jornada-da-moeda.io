@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Jornada da Moeda</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --gold: #F4B942;
+    --gold-dark: #C8860A;
+    --gold-light: #FFD97D;
+    --deep: #0D1B2A;
+    --deep2: #1A2E44;
+    --teal: #00B4D8;
+    --teal-dark: #0077A8;
+    --red: #E63946;
+    --green: #2DC653;
+    --silver: #C0C0C0;
+    --text: #F0EAD6;
+    --text-muted: #9EB0C4;
+    --card-bg: rgba(255,255,255,0.05);
+    --card-border: rgba(244,185,66,0.3);
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--deep);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .stars {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 20% 50%, #0D2137 0%, #0D1B2A 60%, #050D14 100%);
+  }
+  .stars::before, .stars::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 50% 70%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 60%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 15%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 65% 85%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 75% 45%, rgba(244,185,66,0.5) 0%, transparent 100%);
+    background-size: 300px 300px;
+    animation: twinkle 4s infinite alternate;
+  }
+  .stars::after { animation-delay: 2s; background-size: 250px 250px; }
+  @keyframes twinkle { 0%{opacity:0.6} 100%{opacity:1} }
+
+  .screen {
+    position: relative; z-index: 1;
+    display: none; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .screen.active { display: flex; }
+
+  /* ── TITLE SCREEN ── */
+  #screen-title {
+    justify-content: center; gap: 20px;
+    text-align: center;
+  }
+  .game-logo {
+    width: 120px; height: 120px;
+    background: radial-gradient(circle at 30% 30%, var(--gold-light), var(--gold-dark));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 60px;
+    box-shadow: 0 0 60px rgba(244,185,66,0.5), 0 0 120px rgba(244,185,66,0.15);
+    animation: pulse-coin 3s ease-in-out infinite;
+    transition: transform 0.3s ease;
+  }
+  .game-logo:hover { transform: scale(1.08) rotate(-8deg); }
+  @keyframes pulse-coin {
+    0%,100%{ transform: scale(1) rotateY(0deg); box-shadow: 0 0 60px rgba(244,185,66,0.5); }
+    50%{ transform: scale(1.06) rotateY(180deg); box-shadow: 0 0 80px rgba(244,185,66,0.8); }
+  }
+  .game-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(36px, 7vw, 64px);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+  }
+  .game-subtitle {
+    font-size: 16px; color: var(--text-muted); letter-spacing: 4px; text-transform: uppercase;
+    font-weight: 600;
+  }
+  .tagline {
+    font-size: 18px; color: var(--text-muted); max-width: 480px; line-height: 1.7;
+    background: rgba(255,255,255,0.04);
+    padding: 16px 24px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 16px 36px; border-radius: 60px;
+    font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 800;
+    cursor: pointer; border: none; outline: none;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    position: relative; overflow: hidden;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    color: var(--deep);
+    box-shadow: 0 6px 24px rgba(244,185,66,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 40px rgba(244,185,66,0.5); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    color: var(--teal);
+    border: 2px solid var(--teal);
+    backdrop-filter: blur(4px);
+  }
+  .btn-secondary:hover { background: rgba(0,180,216,0.12); transform: translateY(-3px); }
+  .btn-sm { padding: 10px 24px; font-size: 14px; }
+  .btn-success {
+    background: linear-gradient(135deg, #2DC653, #1B8C3A); color: #fff;
+    box-shadow: 0 4px 20px rgba(45,198,83,0.4);
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #E63946, #C62828); color: #fff;
+    box-shadow: 0 4px 20px rgba(230,57,70,0.4);
+  }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { width: 100%; max-width: 500px; }
+  .progress-label {
+    font-size: 13px; color: var(--text-muted); margin-bottom: 8px;
+    display: flex; justify-content: space-between;
+    font-weight: 600;
+  }
+  .progress-bar {
+    height: 8px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 0 12px rgba(244,185,66,0.3);
+  }
+
+  /* ── HUD ── */
+  .hud {
+    position: sticky; top: 0; z-index: 10;
+    width: 100%; max-width: 740px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; margin-bottom: 24px;
+    background: rgba(13,27,42,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 2px solid var(--card-border);
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .hud-phase {
+    font-size: 14px; color: var(--text-muted);
+    font-weight: 700; letter-spacing: 1px;
+  }
+  .hud-phase strong { color: var(--gold-light); }
+  .hud-score {
+    font-family: 'Cinzel', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--gold);
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(244,185,66,0.08);
+    padding: 6px 16px;
+    border-radius: 60px;
+    border: 1px solid rgba(244,185,66,0.2);
+  }
+  .score-pop {
+    animation: score-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes score-pop {
+    0%{ transform: scale(1) } 50%{ transform: scale(1.5) color: #fff } 100%{ transform: scale(1) }
+  }
+
+  /* ── PHASE CARD ── */
+  .phase-card {
+    width: 100%; max-width: 740px;
+    background: linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 28px 28px 36px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    animation: fade-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes fade-in {
+    from{ opacity:0; transform: translateY(30px) scale(0.98); }
+    to{ opacity:1; transform: translateY(0) scale(1); }
+  }
+  .phase-header {
+    display: flex; align-items: center; gap: 18px; margin-bottom: 20px;
+  }
+  .phase-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    background: linear-gradient(135deg, rgba(244,185,66,0.2), rgba(244,185,66,0.05));
+    border: 1px solid rgba(244,185,66,0.3);
+    flex-shrink: 0;
+  }
+  .phase-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(18px, 2.5vw, 24px);
+    color: var(--gold-light);
+    line-height: 1.2;
+  }
+  .phase-num {
+    font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px;
+    font-weight: 700; margin-bottom: 2px;
+  }
+  .phase-story {
+    background: rgba(0,180,216,0.05);
+    border-left: 4px solid var(--teal);
+    border-radius: 0 14px 14px 0;
+    padding: 14px 20px; margin-bottom: 20px;
+    font-size: 15px; line-height: 1.7; color: var(--text);
+  }
+  .sigla {
+    color: var(--gold-light);
+    font-weight: 700;
+    cursor: help;
+    border-bottom: 1px dashed rgba(244,185,66,0.3);
+  }
+  .sigla:hover { border-bottom-color: var(--gold); }
+
+  /* ── LESSON BOX ── */
+  .lesson-box {
+    background: linear-gradient(135deg, rgba(45,198,83,0.08), rgba(45,198,83,0.02));
+    border: 1px solid rgba(45,198,83,0.25);
+    border-radius: 16px;
+    padding: 18px 22px;
+    margin-top: 18px;
+    font-size: 15px; line-height: 1.7;
+    display: none;
+    animation: fade-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .lesson-box.show { display: block; }
+  .lesson-title {
+    font-weight: 800; color: var(--green); margin-bottom: 6px;
+    font-size: 16px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    text-align: center; font-size: 17px; font-weight: 700;
+    padding: 12px; border-radius: 14px; margin: 12px 0;
+    display: none;
+    animation: feedback-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes feedback-pop {
+    0%{ transform: scale(0.8); opacity:0; }
+    100%{ transform: scale(1); opacity:1; }
+  }
+  .feedback.correct { display: block; background: rgba(45,198,83,0.15); color: var(--green); border: 1px solid rgba(45,198,83,0.3); }
+  .feedback.wrong { display: block; background: rgba(230,57,70,0.12); color: var(--red); border: 1px solid rgba(230,57,70,0.2); }
+  .feedback.info { display: block; background: rgba(0,180,216,0.1); color: var(--teal); border: 1px solid rgba(0,180,216,0.2); }
+
+  /* ── NEXT AREA ── */
+  .next-area { margin-top: 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+  /* ── PHASE 1: BARTER ── */
+  .village { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+  @media(max-width:450px){ .village{grid-template-columns:1fr;} }
+  .villager-card {
+    background: rgba(255,255,255,0.04);
+    border: 2px solid transparent;
+    border-radius: 18px;
+    padding: 18px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .villager-card:hover { border-color: var(--gold); transform: translateY(-4px) scale(1.02); }
+  .villager-card.selected { border-color: var(--teal); background: rgba(0,180,216,0.1); transform: translateY(-2px); }
+  .villager-avatar { font-size: 40px; margin-bottom: 6px; display: block; }
+  .villager-name { font-weight: 700; font-size: 15px; }
+  .villager-has { font-size: 13px; color: var(--text-muted); }
+  .villager-wants { font-size: 13px; color: var(--gold); font-weight: 600; }
+  .trade-panel {
+    margin-top: 16px; padding: 14px 18px;
+    background: rgba(255,255,255,0.03); border-radius: 16px;
+    text-align: center; min-height: 70px;
+    border: 1px dashed rgba(255,255,255,0.06);
+  }
+
+  /* ── PHASE 2: TIMELINE ── */
+  .timeline-source {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; min-height: 56px;
+    padding: 12px; background: rgba(255,255,255,0.03); border-radius: 14px;
+    border: 2px dashed rgba(255,255,255,0.08);
+  }
+  .timeline-target {
+    display: flex; gap: 8px; overflow-x: auto; padding: 12px;
+    background: rgba(0,180,216,0.04); border-radius: 14px;
+    border: 2px dashed var(--teal);
+    min-height: 76px; align-items: center;
+  }
+  .card-chip {
+    padding: 10px 16px; border-radius: 12px;
+    background: rgba(244,185,66,0.12);
+    border: 2px solid rgba(244,185,66,0.3);
+    font-size: 13px; font-weight: 700; cursor: grab;
+    white-space: nowrap; user-select: none;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .card-chip:hover { background: rgba(244,185,66,0.25); transform: scale(1.05) translateY(-2px); }
+  .card-chip.placed { cursor: default; }
+  .card-chip.correct { background: rgba(45,198,83,0.2); border-color: var(--green); }
+  .card-chip.wrong { background: rgba(230,57,70,0.15); border-color: var(--red); animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%,100%{ transform: translateX(0); }
+    25%{ transform: translateX(-8px); }
+    75%{ transform: translateX(8px); }
+  }
+  .card-chip.show-correct { border-color: var(--gold); background: rgba(244,185,66,0.15); }
+  .order-check {
+    margin-top: 12px; padding: 14px; border-radius: 14px;
+    background: rgba(0,180,216,0.06); border: 1px solid rgba(0,180,216,0.15);
+    font-size: 14px; line-height: 1.8;
+  }
+  .order-check strong { color: var(--gold-light); }
+
+  /* ── PHASE 3: OBJECT JUDGE ── */
+  .objects-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; }
+  @media(max-width:500px){ .objects-grid{grid-template-columns:repeat(3,1fr);} }
+  .obj-card {
+    background: rgba(255,255,255,0.04); border: 2px solid transparent;
+    border-radius: 16px; padding: 16px 10px; text-align: center;
+    cursor: pointer; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .obj-card:hover { border-color: var(--gold); transform: translateY(-4px); }
+  .obj-card.selected { border-color: var(--teal); background: rgba(0,180,216,0.08); }
+  .obj-card.correct { border-color: var(--green); background: rgba(45,198,83,0.12); }
+  .obj-card.wrong { border-color: var(--red); background: rgba(230,57,70,0.08); }
+  .obj-icon { font-size: 38px; margin-bottom: 6px; display: block; }
+  .obj-name { font-size: 13px; font-weight: 700; }
+  .criteria-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .criteria-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    font-size: 14px;
+  }
+  .criteria-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink:0; }
+  .criteria-dot.yes { background: var(--green); box-shadow: 0 0 8px rgba(45,198,83,0.4); }
+  .criteria-dot.no { background: var(--red); box-shadow: 0 0 8px rgba(230,57,70,0.4); }
+
+  /* ── PHASE 4: GROUPS ── */
+  .groups-area { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-bottom: 14px; }
+  @media(max-width:550px){ .groups-area{grid-template-columns:1fr;} }
+  .group-zone {
+    border-radius: 16px; padding: 14px;
+    border: 2px dashed rgba(255,255,255,0.1);
+    min-height: 80px;
+    background: rgba(255,255,255,0.02);
+    transition: all 0.3s ease;
+  }
+  .group-zone:hover { border-color: rgba(255,255,255,0.2); }
+  .group-zone[data-g="M1"] { border-color: rgba(0,180,216,0.4); background: rgba(0,180,216,0.04); }
+  .group-zone[data-g="M2"] { border-color: rgba(244,185,66,0.4); background: rgba(244,185,66,0.04); }
+  .group-zone[data-g="M3"] { border-color: rgba(45,198,83,0.4); background: rgba(45,198,83,0.04); }
+  .group-zone[data-g="M4"] { border-color: rgba(230,57,70,0.4); background: rgba(230,57,70,0.04); }
+  .group-label {
+    font-size: 14px; font-weight: 800; margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .group-zone[data-g="M1"] .group-label { color: var(--teal); }
+  .group-zone[data-g="M2"] .group-label { color: var(--gold); }
+  .group-zone[data-g="M3"] .group-label { color: var(--green); }
+  .group-zone[data-g="M4"] .group-label { color: var(--red); }
+  .group-items { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; }
+  .items-pool {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    padding: 14px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 14px;
+    border: 2px dashed rgba(255,255,255,0.06);
+  }
+
+  /* ── PHASE 5: SUPPLY ── */
+  .supply-btns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .supply-btn {
+    flex: 1; min-width: 130px; padding: 18px 14px; border-radius: 18px;
+    cursor: pointer; border: 2px solid transparent;
+    text-align: center; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: rgba(255,255,255,0.04);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .supply-btn:hover { transform: translateY(-4px); border-color: var(--gold); }
+  .supply-btn .btn-icon { font-size: 32px; margin-bottom: 6px; display: block; }
+  .supply-btn .btn-label { font-size: 14px; font-weight: 700; }
+  .supply-btn .btn-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .effects-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+  .effect-item {
+    background: rgba(255,255,255,0.04); border-radius: 14px;
+    padding: 12px; font-size: 13px; display: flex; align-items: center; gap: 10px;
+    border: 1px solid rgba(255,255,255,0.06);
+    animation: fade-in 0.4s ease;
+  }
+  .effect-icon { font-size: 20px; }
+
+  /* ── PHASE 6: DEMAND ── */
+  .event-card {
+    background: rgba(0,180,216,0.06); border: 1px solid rgba(0,180,216,0.2);
+    border-radius: 18px; padding: 20px; text-align: center; margin-bottom: 14px;
+  }
+  .event-icon { font-size: 48px; margin-bottom: 6px; display: block; }
+  .event-title { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+  .event-desc { font-size: 14px; color: var(--text-muted); }
+  .demand-choices { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  @media(max-width:450px){ .demand-choices{grid-template-columns:1fr;} }
+  .demand-choice {
+    padding: 16px 12px; border-radius: 16px; text-align: center;
+    background: rgba(255,255,255,0.04); border: 2px solid transparent;
+    cursor: pointer; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .demand-choice:hover { border-color: var(--gold); transform: translateY(-3px); }
+  .demand-choice .dc-icon { font-size: 28px; margin-bottom: 4px; display: block; }
+  .demand-choice .dc-label { font-size: 13px; font-weight: 700; }
+  .demand-meter {
+    height: 12px; background: rgba(255,255,255,0.06); border-radius: 99px;
+    margin: 14px 0; overflow: hidden;
+  }
+  .demand-fill {
+    height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: linear-gradient(90deg, var(--teal-dark), var(--gold));
+  }
+
+  /* ── PHASE 7: SLIDERS ── */
+  .slider-wrap { margin-bottom: 16px; }
+  .slider-row {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+    padding: 6px 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 12px;
+  }
+  .slider-label { min-width: 140px; font-size: 14px; font-weight: 700; color: var(--text-muted); }
+  input[type=range] {
+    flex: 1; -webkit-appearance: none; height: 6px;
+    border-radius: 99px; background: rgba(255,255,255,0.1);
+    outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px;
+    border-radius: 50%; background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    cursor: pointer; box-shadow: 0 0 16px rgba(244,185,66,0.4);
+    transition: all 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  .slider-val {
+    min-width: 36px; text-align: right; font-weight: 800;
+    color: var(--gold); font-size: 16px;
+    font-family: 'Cinzel', serif;
+  }
+  .equation-display {
+    background: rgba(0,0,0,0.3); border-radius: 16px;
+    padding: 18px; text-align: center;
+    font-family: 'Cinzel', serif; font-size: 18px; margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .eq-part { color: var(--text-muted); font-size: 15px; }
+  .eq-val { color: var(--gold-light); font-weight: 900; font-size: 20px; }
+  .inflation-indicator {
+    text-align: center; font-size: 38px; font-weight: 900;
+    padding: 16px; border-radius: 18px;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    margin-top: 8px;
+  }
+  .inf-low { background: rgba(45,198,83,0.12); color: var(--green); border: 1px solid rgba(45,198,83,0.2); }
+  .inf-mid { background: rgba(244,185,66,0.12); color: var(--gold); border: 1px solid rgba(244,185,66,0.2); }
+  .inf-high { background: rgba(230,57,70,0.12); color: var(--red); border: 1px solid rgba(230,57,70,0.2); }
+
+  /* ── PHASE 8: CONNECT ── */
+  .connect-cols { display: flex; justify-content: space-between; gap: 14px; }
+  .connect-col { display: flex; flex-direction: column; gap: 10px; flex:1; }
+  .connect-node {
+    padding: 12px 14px; border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    cursor: pointer; font-size: 13px; font-weight: 700;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .connect-node:hover { transform: translateY(-2px) scale(1.02); }
+  .connect-node.saver { border-color: rgba(0,180,216,0.4); color: var(--teal); }
+  .connect-node.saver:hover { border-color: var(--teal); background: rgba(0,180,216,0.06); }
+  .connect-node.intermediary { border-color: rgba(244,185,66,0.4); color: var(--gold); }
+  .connect-node.intermediary:hover { border-color: var(--gold); background: rgba(244,185,66,0.06); }
+  .connect-node.borrower { border-color: rgba(45,198,83,0.4); color: var(--green); }
+  .connect-node.borrower:hover { border-color: var(--green); background: rgba(45,198,83,0.06); }
+  .connect-node.selected { transform: scale(1.06); box-shadow: 0 0 20px rgba(244,185,66,0.2); }
+  .connect-node.connected { opacity: 0.5; cursor: default; transform: none; }
+  .connections-count { text-align: center; font-size: 15px; color: var(--text-muted); margin-top: 10px; font-weight: 700; }
+
+  /* ── PHASE 9: POLICY ── */
+  .meters-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 18px; }
+  @media(max-width:550px){ .meters-grid{grid-template-columns:1fr;} }
+  .meter-card {
+    background: rgba(255,255,255,0.04); border-radius: 16px; padding: 16px 14px;
+    text-align: center; border: 1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .meter-icon { font-size: 28px; margin-bottom: 4px; display: block; }
+  .meter-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+  .meter-bar { height: 8px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin-bottom: 4px; }
+  .meter-fill { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .meter-fill.inf { background: linear-gradient(90deg, var(--green), var(--gold), var(--red)); }
+  .meter-fill.emp { background: linear-gradient(90deg, var(--red), var(--gold), var(--green)); }
+  .meter-fill.gdp { background: linear-gradient(90deg, var(--red), var(--teal), var(--green)); }
+  .meter-val { font-size: 18px; font-weight: 800; color: var(--gold-light); }
+  .policy-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .policy-btn {
+    flex: 1; min-width: 120px; padding: 16px 14px;
+    border-radius: 16px; text-align: center;
+    cursor: pointer; border: 2px solid transparent;
+    background: rgba(255,255,255,0.04); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .policy-btn:hover { transform: translateY(-3px); border-color: var(--gold); }
+  .policy-btn .pb-icon { font-size: 28px; margin-bottom: 4px; display: block; }
+  .policy-btn .pb-label { font-size: 13px; font-weight: 700; }
+  .policy-target { text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 10px; padding: 8px; background: rgba(255,255,255,0.03); border-radius: 10px; }
+  .policy-target strong { color: var(--gold); }
+  .policy-rounds { text-align: center; font-size: 15px; color: var(--gold); margin-bottom: 10px; font-weight: 700; }
+
+  /* ── PHASE 10: QUIZ ── */
+  .quiz-q { font-size: 18px; font-weight: 700; margin-bottom: 16px; line-height: 1.6; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt {
+    padding: 14px 18px; border-radius: 14px;
+    background: rgba(255,255,255,0.04); border: 2px solid rgba(255,255,255,0.06);
+    cursor: pointer; font-size: 15px; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .quiz-opt:hover:not(.disabled) { border-color: var(--gold); background: rgba(244,185,66,0.06); transform: translateX(4px); }
+  .quiz-opt.correct { border-color: var(--green); background: rgba(45,198,83,0.12); }
+  .quiz-opt.wrong { border-color: var(--red); background: rgba(230,57,70,0.08); }
+  .quiz-opt.disabled { cursor: default; opacity: 0.7; }
+  .opt-marker {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; flex-shrink: 0;
+    background: rgba(255,255,255,0.05);
+  }
+  .quiz-progress-text { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; font-weight: 700; letter-spacing: 1px; }
+  .tech-cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px; }
+  @media(max-width:550px){ .tech-cards{grid-template-columns:repeat(2,1fr);} }
+  .tech-card {
+    padding: 14px; border-radius: 16px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+  .tech-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .tech-icon { font-size: 32px; margin-bottom: 4px; display: block; }
+  .tech-name { font-size: 13px; font-weight: 700; }
+  .tech-desc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── END SCREEN ── */
+  #screen-end {
+    justify-content: center; gap: 20px; text-align: center;
+  }
+  .trophy { font-size: 88px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+  .end-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(26px, 4.5vw, 38px);
+    color: var(--gold-light);
+  }
+  .end-rank {
+    display: inline-block;
+    padding: 10px 32px; border-radius: 99px;
+    font-size: 16px; font-weight: 800;
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    color: var(--deep);
+    box-shadow: 0 4px 24px rgba(244,185,66,0.3);
+  }
+  .end-score-big {
+    font-size: 64px; font-weight: 900;
+    font-family: 'Cinzel', serif;
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(244,185,66,0.3);
+  }
+  .end-stats { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+  .end-stat {
+    padding: 16px 24px; border-radius: 18px;
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    min-width: 110px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  }
+  .end-stat-val { font-size: 26px; font-weight: 800; color: var(--gold); }
+  .end-stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+  /* ── HOW TO PLAY ── */
+  #screen-howto { gap: 20px; padding-top: 30px; }
+  .how-title {
+    font-family: 'Cinzel', serif; font-size: 30px; color: var(--gold-light);
+    text-align: center; margin-top: 10px;
+  }
+  .how-grid {
+    display: grid; grid-template-columns: repeat(2,1fr); gap: 12px;
+    width: 100%; max-width: 620px;
+  }
+  @media(max-width:500px){ .how-grid{grid-template-columns:1fr;} }
+  .how-item {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 16px 18px;
+    display: flex; gap: 12px; align-items: flex-start;
+    transition: all 0.3s ease;
+  }
+  .how-item:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .how-icon { font-size: 28px; flex-shrink: 0; }
+  .how-text strong { display: block; margin-bottom: 4px; font-size: 14px; color: var(--gold-light); }
+  .how-text span { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ── CONFETTI ── */
+  .confetti-piece {
+    position: fixed;
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 9999;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    0%{ transform: translateY(-20px) rotate(0deg) scale(0); opacity: 1; }
+    100%{ transform: translateY(100vh) rotate(720deg) scale(1); opacity: 0; }
+  }
+
+  /* ── GÊNIO ── */
+  .genio-btn {
+    position: fixed; bottom: 80px; right: 24px; z-index: 100;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, #FF9500, #FF5E00);
+    border: none; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 26px;
+    box-shadow: 0 4px 24px rgba(255,149,0,0.4);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .genio-btn:hover { transform: scale(1.15) rotate(-10deg); box-shadow: 0 8px 32px rgba(255,149,0,0.5); }
+  .genio-bubble {
+    position: fixed; bottom: 140px; right: 24px; z-index: 200;
+    width: min(340px, 90vw);
+    background: linear-gradient(135deg, #1A1200, #2A1E00);
+    border: 1px solid rgba(255,149,0,0.4);
+    border-radius: 20px; padding: 18px;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.6);
+    display: none; animation: pop-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .genio-bubble.show { display: block; }
+  @keyframes pop-in {
+    from{ transform: scale(0.7) translateY(30px); opacity:0; }
+    to{ transform: scale(1) translateY(0); opacity:1; }
+  }
+  .genio-bubble-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .genio-avatar-sm { font-size: 28px; animation: genio-spin 8s linear infinite; }
+  @keyframes genio-spin {
+    0%{ transform:rotate(0deg) } 25%{ transform:rotate(-12deg) } 75%{ transform:rotate(12deg) } 100%{ transform:rotate(0deg) }
+  }
+  .genio-bubble-name { font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #FF9500; }
+  .genio-bubble-close {
+    margin-left: auto; cursor: pointer; font-size: 18px;
+    color: var(--text-muted); background: none; border: none; padding: 2px 8px;
+    transition: all 0.2s;
+  }
+  .genio-bubble-close:hover { color: #fff; transform: rotate(90deg); }
+  .genio-bubble-text { font-size: 14px; line-height: 1.7; color: var(--text); }
+  .genio-bubble-text strong { color: #FFB840; }
+  .genio-arrow {
+    position: absolute; bottom: -10px; right: 28px;
+    width: 0; height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 10px solid rgba(255,149,0,0.4);
+  }
+
+  /* ── SOUND TOGGLE ── */
+  .sound-toggle {
+    position: fixed; bottom: 24px; right: 24px; z-index: 100;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(13,27,42,0.85); border: 1px solid var(--card-border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 22px;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .sound-toggle:hover { transform: scale(1.12); border-color: var(--gold); }
+
+  .mt-2 { margin-top: 8px; }
+  .text-center { text-align: center; }
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .items-center { align-items: center; }
+  .gap-10 { gap: 10px; }
+  .w-full { width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<div class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="Som">🔊</div>
+
+<button class="genio-btn" id="genioBtn" onclick="toggleGenio()" title="Dica do Gênio" style="display:none">🧞</button>
+<div class="genio-bubble" id="genioBubble">
+  <div class="genio-bubble-header">
+    <span class="genio-avatar-sm">🧞</span>
+    <span class="genio-bubble-name">Gênio — Dica</span>
+    <button class="genio-bubble-close" onclick="toggleGenio()">✕</button>
+  </div>
+  <div class="genio-bubble-text" id="genioText">...</div>
+  <div class="genio-arrow"></div>
+</div>
+
+<!-- TITLE -->
+<div class="screen active" id="screen-title">
+  <div class="game-logo">🪙</div>
+  <div class="game-title">A Jornada da Moeda</div>
+  <div class="game-subtitle">✦ Uma aventura econômica no tempo ✦</div>
+  <p class="tagline">O vírus <strong style="color:var(--red)">Inflação X</strong> bagunçou a história da moeda. Viaje pelas épocas e restaure o sistema monetário!</p>
+  <div class="progress-wrap" style="max-width:340px">
+    <div class="progress-label"><span>Progresso</span><span id="title-pct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="title-fill" style="width:0%"></div></div>
+  </div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
+    <button class="btn btn-primary" onclick="startGame()">▶ Jogar</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-howto')">❓ Como Jogar</button>
+  </div>
+</div>
+
+<!-- HOW TO -->
+<div class="screen" id="screen-howto">
+  <div class="how-title">Como Jogar</div>
+  <div class="how-grid">
+    <div class="how-item"><div class="how-icon">🗺️</div><div class="how-text"><strong>10 Fases</strong><span>Cada fase ensina um conceito econômico</span></div></div>
+    <div class="how-item"><div class="how-icon">🖱️</div><div class="how-text"><strong>Clique & Arraste</strong><span>Interaja com cartões, botões e sliders</span></div></div>
+    <div class="how-item"><div class="how-icon">⭐</div><div class="how-text"><strong>Pontuação</strong><span>+10 acertos, +20 difíceis, +5 bônus</span></div></div>
+    <div class="how-item"><div class="how-icon">🏆</div><div class="how-text"><strong>Título Final</strong><span>Aprendiz, Especialista ou Mestre</span></div></div>
+    <div class="how-item"><div class="how-icon">📚</div><div class="how-text"><strong>Aprenda</strong><span>Lições econômicas ao final de cada fase</span></div></div>
+    <div class="how-item"><div class="how-icon">🧞</div><div class="how-text"><strong>Gênio</strong><span>Botão laranja para dicas rápidas</span></div></div>
+  </div>
+  <button class="btn btn-primary" onclick="showScreen('screen-title')">← Voltar</button>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="screen-game">
+  <div class="hud">
+    <div>
+      <div class="hud-phase">Fase <strong id="hud-phase-num">1</strong> de 10</div>
+      <div class="progress-bar" style="width:160px;margin-top:6px"><div class="progress-fill" id="hud-fill" style="width:0%"></div></div>
+    </div>
+    <div class="hud-score">🪙 <span id="hud-score">0</span></div>
+  </div>
+  <div id="phase-container"></div>
+</div>
+
+<!-- END -->
+<div class="screen" id="screen-end">
+  <div class="trophy" id="end-trophy">🏆</div>
+  <div class="end-title">Jornada Concluída!</div>
+  <div class="end-score-big" id="end-score">0</div>
+  <div class="end-rank" id="end-rank">Aprendiz Econômico</div>
+  <div class="end-stats">
+    <div class="end-stat"><div class="end-stat-val" id="end-pct">0%</div><div class="end-stat-label">Aproveitamento</div></div>
+    <div class="end-stat"><div class="end-stat-val" id="end-phases">10</div><div class="end-stat-label">Fases</div></div>
+  </div>
+  <p style="color:var(--text-muted);font-size:15px;max-width:420px;line-height:1.7" id="end-msg"></p>
+  <button class="btn btn-primary" onclick="restartGame()">🔄 Jogar Novamente</button>
+</div>
+
+<script>
+// ─── AUDIO ───────────────────────────────────
+let audioCtx = null;
+let soundEnabled = true;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTone(freq, dur, type='sine', vol=0.15) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+
+function playCorrect() {
+  playTone(523, 0.1, 'sine', 0.15);
+  setTimeout(()=>playTone(659, 0.1, 'sine', 0.15), 100);
+  setTimeout(()=>playTone(784, 0.2, 'sine', 0.15), 200);
+}
+function playWrong() {
+  playTone(200, 0.15, 'sawtooth', 0.12);
+  setTimeout(()=>playTone(150, 0.25, 'sawtooth', 0.10), 150);
+}
+function playClick() { playTone(400, 0.06, 'sine', 0.08); }
+function playCoin() {
+  playTone(880, 0.05, 'sine', 0.2);
+  setTimeout(()=>playTone(1100, 0.05, 'sine', 0.15), 60);
+}
+function playFanfare() {
+  const notes = [523,659,784,1047];
+  notes.forEach((n,i) => setTimeout(()=>playTone(n,0.25,'sine',0.18), i*120));
+}
+function playDrop() { playTone(600, 0.08, 'sine', 0.1); }
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+  playClick();
+}
+
+// ─── GAME STATE ────────────────────────────────
+let currentPhase = 0;
+let score = 0;
+let phasesCompleted = 0;
+const MAX_SCORE = 200;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  playClick();
+}
+
+function startGame() {
+  currentPhase = 0; score = 0; phasesCompleted = 0;
+  updateHUD();
+  showScreen('screen-game');
+  renderPhase(0);
+}
+
+function restartGame() {
+  showScreen('screen-title');
+  updateTitleProgress();
+}
+
+function updateHUD() {
+  document.getElementById('hud-phase-num').textContent = currentPhase+1;
+  document.getElementById('hud-fill').style.width = `${currentPhase*10}%`;
+  document.getElementById('hud-score').textContent = score;
+}
+
+function addScore(pts) {
+  score += pts;
+  const el = document.getElementById('hud-score');
+  el.textContent = score;
+  el.classList.remove('score-pop');
+  void el.offsetWidth;
+  el.classList.add('score-pop');
+  playCoin();
+}
+
+function updateTitleProgress() {
+  const pct = Math.round((phasesCompleted/10)*100);
+  document.getElementById('title-fill').style.width = pct+'%';
+  document.getElementById('title-pct').textContent = pct+'%';
+}
+
+function nextPhase() {
+  phasesCompleted = Math.max(phasesCompleted, currentPhase+1);
+  currentPhase++;
+  updateHUD();
+  if (currentPhase >= 10) {
+    showEndScreen();
+  } else {
+    renderPhase(currentPhase);
+    playClick();
+  }
+}
+
+function showEndScreen() {
+  updateTitleProgress();
+  const pct = Math.round((score/MAX_SCORE)*100);
+  document.getElementById('end-score').textContent = score;
+  document.getElementById('end-pct').textContent = pct+'%';
+  let rank, trophy, msg;
+  if (pct <= 50) {
+    rank = 'Aprendiz Econômico'; trophy = '📖';
+    msg = 'Bom começo! Continue estudando economia monetária.';
+  } else if (pct <= 80) {
+    rank = 'Especialista Monetário'; trophy = '🥈';
+    msg = 'Ótimo! Você conhece bem os fundamentos da moeda.';
+  } else {
+    rank = 'Mestre da Moeda'; trophy = '🏆';
+    msg = 'Excelente! Você domina a economia monetária!';
+  }
+  document.getElementById('end-trophy').textContent = trophy;
+  document.getElementById('end-rank').textContent = rank;
+  document.getElementById('end-msg').textContent = msg;
+  showScreen('screen-end');
+  playFanfare();
+  spawnConfetti();
+}
+
+function spawnConfetti() {
+  const colors = ['#F4B942','#00B4D8','#2DC653','#E63946','#FFD97D','#C0C0C0'];
+  for(let i=0;i<60;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.style.left = Math.random()*100+'vw';
+    c.style.background = colors[Math.floor(Math.random()*colors.length)];
+    c.style.animationDuration = (1.5+Math.random()*2)+'s';
+    c.style.animationDelay = Math.random()*1.5+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 4000);
+  }
+}
+
+function showFeedback(correct, msg, type='') {
+  const el = document.getElementById('phase-feedback');
+  if(!el) return;
+  el.className = 'feedback ' + (correct ? 'correct' : (type==='info' ? 'info' : 'wrong'));
+  el.textContent = msg;
+  if(correct) playCorrect(); else if(type!=='info') playWrong();
+}
+
+function toggleGenio() {
+  const b = document.getElementById('genioBubble');
+  b.classList.toggle('show');
+  if(b.classList.contains('show')) {
+    const tips = [
+      '💡 Inflação é um fenômeno monetário: mais moeda = mais preços.',
+      '🧐 A moeda evoluiu para resolver o problema do escambo.',
+      '📊 O Banco Central controla a oferta de moeda.',
+      '🏦 Intermediários financeiros conectam poupadores e tomadores.',
+      '📉 A demanda por moeda varia com juros e confiança.'
+    ];
+    document.getElementById('genioText').innerHTML = tips[Math.floor(Math.random()*tips.length)];
+  }
+}
+
+// ─── PHASE RENDERER ────────────────────────────
+const PHASES = [
+  renderPhase1, renderPhase2, renderPhase3, renderPhase4, renderPhase5,
+  renderPhase6, renderPhase7, renderPhase8, renderPhase9, renderPhase10
+];
+
+function renderPhase(n) {
+  document.getElementById('genioBtn').style.display = 'flex';
+  const container = document.getElementById('phase-container');
+  container.innerHTML = '';
+  PHASES[n]();
+}
+
+// ════════════════════════════════════════════════
+// PHASE 1 – BARTER
+// ════════════════════════════════════════════════
+function renderPhase1() {
+  const villagers = [
+    { name:'Jack',  avatar:'🧑‍🌾', has:'🐟 Peixe',   wants:'🌽 Milho' },
+    { name:'Elise', avatar:'👩‍🌾', has:'🌽 Milho',   wants:'🪵 Madeira' },
+    { name:'Eren',  avatar:'🧑‍🔧', has:'🪵 Madeira', wants:'🐟 Peixe' },
+  ];
+  let selected = null;
+  let attempts = 0;
+  const NEEDED = 3;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🏘️</div>
+      <div><div class="phase-num">Fase 1 de 10</div><div class="phase-title">O Problema do Escambo</div></div>
+    </div>
+    <div class="phase-story">🔄 Tente fazer trocas entre os moradores. Clique em dois para tentar uma negociação!</div>
+    <div class="village" id="p1-village"></div>
+    <div class="trade-panel" id="p1-panel"><span style="color:var(--text-muted);font-size:14px">Clique em um morador...</span></div>
+    <div style="text-align:center;margin-top:10px;font-size:14px;color:var(--text-muted)">Tentativas: <span id="p1-attempts">0</span> / ${NEEDED}</div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p1-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      Nenhuma troca foi possível! Isso é a <strong>coincidência dupla de desejos</strong> — o grande problema do escambo. Por isso surgiu a <strong>moeda</strong>: um intermediário aceito por todos!
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p1-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  const villageEl = document.getElementById('p1-village');
+  villagers.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'villager-card';
+    card.id = 'v-'+v.name;
+    card.innerHTML = `
+      <span class="villager-avatar">${v.avatar}</span>
+      <div class="villager-name">${v.name}</div>
+      <div class="villager-has">Tem: ${v.has}</div>
+      <div class="villager-wants">Quer: ${v.wants}</div>
+    `;
+    card.onclick = () => {
+      playClick();
+      if (!selected) {
+        selected = v;
+        card.classList.add('selected');
+        document.getElementById('p1-panel').innerHTML = `<span style="color:var(--gold)">Selecionado: <strong>${v.name}</strong> (tem ${v.has})</span><br><span style="font-size:13px;color:var(--text-muted)">Clique em outro morador</span>`;
+      } else if (selected.name === v.name) {
+        selected = null;
+        card.classList.remove('selected');
+        document.getElementById('p1-panel').innerHTML = `<span style="color:var(--text-muted);font-size:14px">Clique em um morador...</span>`;
+      } else {
+        document.getElementById('v-'+selected.name).classList.remove('selected');
+        attempts++;
+        document.getElementById('p1-attempts').textContent = attempts;
+        
+        const msgs = [
+          `😕 ${selected.name} tem ${selected.has}, mas ${v.name} quer ${v.wants}.`,
+          `🤷 ${v.name} não quer o que ${selected.name} tem.`,
+          `❌ Nenhum tem o que o outro quer. Impasse!`
+        ];
+        showFeedback(false, msgs[Math.min(attempts-1, msgs.length-1)]);
+        document.getElementById('p1-panel').innerHTML = `<span style="color:var(--text-muted);font-size:14px">Clique em um morador...</span>`;
+        selected = null;
+
+        if (attempts >= NEEDED) {
+          addScore(10);
+          setTimeout(() => {
+            document.getElementById('phase-feedback').className = 'feedback correct';
+            document.getElementById('phase-feedback').textContent = '💡 Você descobriu o problema do escambo! +10 pontos!';
+            document.getElementById('p1-lesson').classList.add('show');
+            document.getElementById('p1-next').style.display = 'inline-flex';
+            playCorrect();
+          }, 600);
+        }
+      }
+    };
+    villageEl.appendChild(card);
+  });
+}
+
+// ════════════════════════════════════════════════
+// PHASE 2 – TIMELINE (CORRIGIDA: Cripto antes do Pix)
+// ════════════════════════════════════════════════
+function renderPhase2() {
+  // ORDEM CORRETA: Escambo → Sal → Ouro → Moedas metálicas → Papel-moeda → Cartão → Criptomoedas → Pix
+  const CORRECT_ORDER = ['Escambo','Sal','Ouro','Moedas metálicas','Papel-moeda','Cartão','Criptomoedas','Pix'];
+  const ICONS = { 'Escambo':'🔄','Sal':'🧂','Ouro':'🥇','Moedas metálicas':'🪙','Papel-moeda':'💵','Cartão':'💳','Criptomoedas':'₿','Pix':'📲' };
+  const SIGLAS = {
+    'Pix': 'Pix (Pagamento Instantâneo)',
+    'Criptomoedas': 'Criptomoedas (Moedas Digitais Descentralizadas)'
+  };
+  let placed = [];
+  let shuffled = [...CORRECT_ORDER].sort(()=>Math.random()-0.5);
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">⏳</div>
+      <div><div class="phase-num">Fase 2 de 10</div><div class="phase-title">Evolução da Moeda</div></div>
+    </div>
+    <div class="phase-story">🦠 O vírus embaralhou a linha do tempo! Coloque na ordem correta, do mais antigo ao mais moderno.</div>
+    <div class="timeline-source" id="p2-source"></div>
+    <div class="timeline-target" id="p2-target"></div>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:8px" id="p2-count">0 / ${CORRECT_ORDER.length} colocados</div>
+    <div id="p2-order-check" class="order-check" style="display:none"></div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p2-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      A moeda evoluiu do escambo ao digital. <strong>Curiosidade:</strong> As criptomoedas (2009) surgiram antes do <span class="sigla" title="Pagamento Instantâneo">Pix</span> (2020)!
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p2-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  const source = document.getElementById('p2-source');
+  shuffled.forEach(item => {
+    const chip = document.createElement('div');
+    chip.className = 'card-chip';
+    const label = SIGLAS[item] || item;
+    chip.textContent = ICONS[item]+' '+label;
+    chip.dataset.val = item;
+    chip.onclick = () => addToTimeline(item, chip);
+    source.appendChild(chip);
+  });
+
+  function addToTimeline(val, chip) {
+    if(chip.classList.contains('placed')) return;
+    playDrop();
+    placed.push(val);
+    chip.classList.add('placed');
+    const target = document.getElementById('p2-target');
+    const slot = document.createElement('div');
+    slot.className = 'card-chip placed';
+    slot.style.fontSize = '12px';
+    const label = SIGLAS[val] || val;
+    slot.textContent = (placed.length)+'. '+ICONS[val]+' '+label;
+    target.appendChild(slot);
+    document.getElementById('p2-count').textContent = `${placed.length} / ${CORRECT_ORDER.length} colocados`;
+    if(placed.length === CORRECT_ORDER.length) checkTimeline();
+  }
+
+  function checkTimeline() {
+    let correct = 0;
+    placed.forEach((v,i) => { if(v === CORRECT_ORDER[i]) correct++; });
+    const pts = correct * 10;
+    
+    const checkDiv = document.getElementById('p2-order-check');
+    checkDiv.style.display = 'block';
+    let html = '<strong>📋 Ordem Correta:</strong><br>';
+    CORRECT_ORDER.forEach((item, i) => {
+      const icon = ICONS[item];
+      const isCorrect = placed[i] === item;
+      const check = isCorrect ? '✅' : '❌';
+      const color = isCorrect ? 'var(--green)' : 'var(--red)';
+      const label = SIGLAS[item] || item;
+      html += `<span style="color:${color}">${check} ${i+1}. ${icon} ${label}</span><br>`;
+    });
+    checkDiv.innerHTML = html;
+
+    if(correct === CORRECT_ORDER.length) {
+      showFeedback(true, `🎉 Perfeito! Ordem totalmente correta! +${pts} pontos!`);
+      addScore(pts);
+    } else {
+      showFeedback(true, `✅ ${correct}/${CORRECT_ORDER.length} corretos! +${correct*10} pontos!`, 'info');
+      addScore(correct*10);
+      document.querySelectorAll('.timeline-target .card-chip').forEach((chip, i) => {
+        if(placed[i] !== CORRECT_ORDER[i]) {
+          chip.classList.add('wrong');
+        } else {
+          chip.classList.add('correct');
+        }
+      });
+    }
+    
+    setTimeout(()=>{
+      document.getElementById('p2-lesson').classList.add('show');
+      document.getElementById('p2-next').style.display='inline-flex';
+    }, 1000);
+  }
+}
+
+// ════════════════════════════════════════════════
+// PHASE 3 – OBJECT JUDGE
+// ════════════════════════════════════════════════
+function renderPhase3() {
+  const objects = [
+    { name:'Banana', icon:'🍌', durable:false, divisible:true, accepted:false },
+    { name:'Ouro', icon:'🥇', durable:true, divisible:true, accepted:true },
+    { name:'Papel-moeda', icon:'💵', durable:true, divisible:true, accepted:true },
+    { name:'Gelo', icon:'🧊', durable:false, divisible:true, accepted:false },
+    { name:'Diamante', icon:'💎', durable:true, divisible:false, accepted:false },
+  ];
+  let answered = 0;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🏪</div>
+      <div><div class="phase-num">Fase 3 de 10</div><div class="phase-title">Características da Moeda</div></div>
+    </div>
+    <div class="phase-story">🔍 Analise os objetos e decida quais podem ser moeda!</div>
+    <div class="objects-grid" id="p3-objects"></div>
+    <div id="p3-analysis" style="margin-top:16px"></div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p3-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      Uma boa moeda precisa ser: <strong>durável, divisível, portável e ter aceitação geral</strong>. O ouro e o papel-moeda atendem a esses critérios.
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p3-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  const grid = document.getElementById('p3-objects');
+  objects.forEach(obj => {
+    const card = document.createElement('div');
+    card.className = 'obj-card';
+    card.innerHTML = `<span class="obj-icon">${obj.icon}</span><div class="obj-name">${obj.name}</div>`;
+    card.onclick = () => {
+      if(card.classList.contains('correct') || card.classList.contains('wrong')) return;
+      playClick();
+      document.querySelectorAll('.obj-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      showAnalysis(obj, card);
+    };
+    grid.appendChild(card);
+  });
+
+  function showAnalysis(obj, card) {
+    const isGood = obj.durable && obj.divisible && obj.accepted;
+    document.getElementById('p3-analysis').innerHTML = `
+      <div style="font-size:16px;font-weight:700;margin-bottom:10px">${obj.icon} ${obj.name}</div>
+      <div class="criteria-list">
+        <div class="criteria-item"><div class="criteria-dot ${obj.durable?'yes':'no'}"></div>Durabilidade: <strong>${obj.durable?'✅ Sim':'❌ Não'}</strong></div>
+        <div class="criteria-item"><div class="criteria-dot ${obj.divisible?'yes':'no'}"></div>Divisibilidade: <strong>${obj.divisible?'✅ Sim':'❌ Não'}</strong></div>
+        <div class="criteria-item"><div class="criteria-dot ${obj.accepted?'yes':'no'}"></div>Aceitação Geral: <strong>${obj.accepted?'✅ Sim':'❌ Não'}</strong></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-success btn-sm" onclick="judgeObj(true, '${obj.name}')">✅ Pode</button>
+        <button class="btn btn-danger btn-sm" onclick="judgeObj(false, '${obj.name}')">❌ Não Pode</button>
+      </div>`;
+    window._currentObj = { obj, card, isGood };
+  }
+
+  window.judgeObj = function(userSays, name) {
+    const { obj, card, isGood } = window._currentObj;
+    if(userSays === isGood) {
+      showFeedback(true, `✅ Correto! ${obj.icon} ${name} ${isGood?'pode':'não pode'} ser moeda. +10 pontos!`);
+      card.classList.add('correct');
+      addScore(10);
+    } else {
+      showFeedback(false, `❌ Errado! ${obj.icon} ${name} ${isGood?'pode':'não pode'} ser moeda.`);
+      card.classList.add('wrong');
+    }
+    answered++;
+    document.getElementById('p3-analysis').innerHTML = '';
+    if(answered >= 3) {
+      setTimeout(()=>{
+        document.getElementById('p3-lesson').classList.add('show');
+        document.getElementById('p3-next').style.display='inline-flex';
+      }, 600);
+    }
+  };
+}
+
+// ════════════════════════════════════════════════
+// PHASE 4 – MONETARY AGGREGATES (COM SIGLAS)
+// ════════════════════════════════════════════════
+function renderPhase4() {
+  const groups = {
+    M1: { label:'M1 (Meios de Pagamento)', desc:'Dinheiro + Contas', items:['Dinheiro','Conta corrente'] },
+    M2: { label:'M2 (M1 + Quase-moeda)', desc:'M1 + Poupança', items:['Poupança'] },
+    M3: { label:'M3 (M2 + Fundos)', desc:'M2 + Fundos', items:['CDB','LFT (Letras Financeiras)'] },
+    M4: { label:'M4 (M3 + Títulos)', desc:'M3 + Títulos', items:['Títulos públicos'] },
+  };
+  const allItems = ['Dinheiro','Conta corrente','Poupança','CDB','LFT (Letras Financeiras)','Títulos públicos'];
+  const correctMap = {};
+  Object.entries(groups).forEach(([g,v]) => v.items.forEach(i=>correctMap[i]=g));
+  let placed = {};
+  let correct = 0;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🏦</div>
+      <div><div class="phase-num">Fase 4 de 10</div><div class="phase-title">Agregados Monetários</div></div>
+    </div>
+    <div class="phase-story">📊 Clique nos itens e depois no grupo correto para classificar os agregados monetários.</div>
+    <div class="groups-area">
+      ${Object.entries(groups).map(([g,v])=>`
+        <div class="group-zone" data-g="${g}" id="zone-${g}">
+          <div class="group-label">${v.label}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">${v.desc}</div>
+          <div class="group-items" id="items-${g}"></div>
+        </div>`).join('')}
+    </div>
+    <div class="items-pool" id="p4-pool"></div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p4-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      Os <strong>agregados monetários</strong> (M1, M2, M3, M4) medem a quantidade de dinheiro em circulação, do mais líquido ao menos líquido.
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p4-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  const pool = document.getElementById('p4-pool');
+  allItems.forEach(item => {
+    const chip = document.createElement('div');
+    chip.className = 'card-chip';
+    chip.textContent = item;
+    chip.dataset.item = item;
+    chip.onclick = () => { if(!chip.classList.contains('placed')) selectItem4(item, chip); };
+    pool.appendChild(chip);
+  });
+
+  let selectedItem = null, selectedChip = null;
+  window.selectItem4 = function(item, chip) {
+    if(selectedChip) selectedChip.style.boxShadow='';
+    selectedItem = item; selectedChip = chip;
+    chip.style.boxShadow='0 0 0 3px var(--teal)';
+    playClick();
+    document.querySelectorAll('.group-zone').forEach(zone => {
+      zone.style.cursor='pointer';
+      zone.onclick = () => {
+        if(!selectedItem) return;
+        const g = zone.dataset.g;
+        placeItem4(selectedItem, selectedChip, g);
+        document.querySelectorAll('.group-zone').forEach(z=>z.style.cursor='');
+        selectedItem=null; selectedChip=null;
+      };
+    });
+  };
+
+  function placeItem4(item, chip, targetG) {
+    const isCorrect = correctMap[item] === targetG;
+    chip.classList.add('placed');
+    chip.style.boxShadow='';
+    placed[item] = targetG;
+    if(isCorrect) {
+      chip.style.background='rgba(45,198,83,0.2)';
+      chip.style.borderColor='var(--green)';
+      addScore(10);
+      correct++;
+    } else {
+      chip.style.background='rgba(230,57,70,0.12)';
+      chip.style.borderColor='var(--red)';
+      showFeedback(false, `❌ ${item} deveria ir para ${correctMap[item]}!`);
+    }
+    const itemsEl = document.getElementById('items-'+targetG);
+    const placed_chip = document.createElement('div');
+    placed_chip.className = 'card-chip';
+    placed_chip.style.fontSize = '12px';
+    placed_chip.textContent = item;
+    placed_chip.style.background = isCorrect?'rgba(45,198,83,0.2)':'rgba(230,57,70,0.12)';
+    placed_chip.style.borderColor = isCorrect?'var(--green)':'var(--red)';
+    itemsEl.appendChild(placed_chip);
+    if(Object.keys(placed).length === allItems.length) {
+      showFeedback(true, `🎯 ${correct}/${allItems.length} corretos! +${correct*10} pontos!`);
+      setTimeout(()=>{
+        document.getElementById('p4-lesson').classList.add('show');
+        document.getElementById('p4-next').style.display='inline-flex';
+      }, 800);
+    }
+  }
+}
+
+// ════════════════════════════════════════════════
+// PHASE 5 – MONEY SUPPLY
+// ════════════════════════════════════════════════
+function renderPhase5() {
+  const scenarios = [
+    {
+      icon:'📈', label:'Emitir Mais', sub:'Aumentar oferta',
+      effects:['💳 Mais crédito','🛒 Mais consumo','⚠️ Risco inflação','📉 Menor poder de compra'],
+      result:'Emitir mais moeda estimula a economia, mas pode gerar inflação!'
+    },
+    {
+      icon:'⚖️', label:'Manter Oferta', sub:'Política neutra',
+      effects:['🔄 Economia estável','📊 Inflação controlada','🏦 Juros estáveis','✅ Previsibilidade'],
+      result:'Manter a oferta equilibra inflação e crescimento.'
+    },
+    {
+      icon:'📉', label:'Reduzir Oferta', sub:'Apertar monetário',
+      effects:['💰 Moeda valoriza','🏷️ Inflação cai','🏗️ Menos investimento','📉 Crescimento menor'],
+      result:'Reduzir a oferta combate a inflação, mas pode frear o crescimento!'
+    }
+  ];
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🏛️</div>
+      <div><div class="phase-num">Fase 5 de 10</div><div class="phase-title">Oferta de Moeda</div></div>
+    </div>
+    <div class="phase-story">🏦 Você é o presidente do <span class="sigla" title="Banco Central">BC</span>! A inflação está alta. Qual política adotar?</div>
+    <div style="font-size:15px;font-weight:700;padding:14px;background:rgba(244,185,66,0.06);border-radius:14px;margin-bottom:16px;border:1px solid rgba(244,185,66,0.1)">
+      📊 Situação: Economia superaquecida, inflação acima da meta.
+    </div>
+    <div class="supply-btns">
+      ${scenarios.map((s,i)=>`
+        <div class="supply-btn" onclick="chooseSupply(${i})">
+          <span class="btn-icon">${s.icon}</span>
+          <div class="btn-label">${s.label}</div>
+          <div class="btn-sub">${s.sub}</div>
+        </div>`).join('')}
+    </div>
+    <div id="p5-effects" style="display:none">
+      <div class="effects-grid" id="p5-effects-grid"></div>
+      <div style="margin-top:12px;padding:14px;background:rgba(0,180,216,0.06);border-radius:14px;font-size:14px;border:1px solid rgba(0,180,216,0.1)" id="p5-result"></div>
+    </div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p5-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      O <strong><span class="sigla" title="Banco Central">BC</span></strong> controla a oferta de moeda. Mais moeda = mais consumo, mas inflação. Menos moeda = controle de preços, mas menos crescimento.
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p5-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  window.chooseSupply = function(i) {
+    playClick();
+    const s = scenarios[i];
+    const isCorrect = i === 2;
+    const effectsGrid = document.getElementById('p5-effects-grid');
+    effectsGrid.innerHTML = s.effects.map(e=>`<div class="effect-item"><span class="effect-icon">${e.split(' ')[0]}</span>${e}</div>`).join('');
+    document.getElementById('p5-result').textContent = s.result;
+    document.getElementById('p5-effects').style.display='block';
+    showFeedback(isCorrect, isCorrect ? '✅ Decisão correta! +20 pontos!' : '⚠️ Para inflação alta, reduzir a oferta é melhor.');
+    if(isCorrect) addScore(20); else addScore(5);
+    document.querySelectorAll('.supply-btn').forEach(b=>b.style.pointerEvents='none');
+    setTimeout(()=>{
+      document.getElementById('p5-lesson').classList.add('show');
+      document.getElementById('p5-next').style.display='inline-flex';
+    }, 1000);
+  };
+}
+
+// ════════════════════════════════════════════════
+// PHASE 6 – DEMAND
+// ════════════════════════════════════════════════
+function renderPhase6() {
+  const events = [
+    { icon:'💰', title:'Salário Recebido!', desc:'R$ 3.000 na conta.', best:'invest', reason:'Investir preserva o valor do dinheiro.' },
+    { icon:'📉', title:'Crise Econômica!', desc:'Desemprego subiu.', best:'save', reason:'Em crises, guardar dinheiro é prudente.' },
+    { icon:'📈', title:'Juros a 15%!', desc:'Selic aumentou.', best:'save', reason:'Com juros altos, guardar e investir em renda fixa é vantajoso.' },
+  ];
+  let eventIdx = 0;
+  let demandLevel = 50;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🌆</div>
+      <div><div class="phase-num">Fase 6 de 10</div><div class="phase-title">Demanda por Moeda</div></div>
+    </div>
+    <div class="phase-story">🏙️ Eventos econômicos acontecem. Suas decisões afetam a demanda por moeda.</div>
+    <div class="event-card" id="p6-event">
+      <span class="event-icon" id="p6-icon">💰</span>
+      <div class="event-title" id="p6-title">Carregando...</div>
+      <div class="event-desc" id="p6-desc"></div>
+    </div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px">Demanda por moeda:</div>
+    <div class="demand-meter"><div class="demand-fill" id="p6-fill" style="width:50%"></div></div>
+    <div class="demand-choices">
+      <div class="demand-choice" onclick="demandChoice('save')"><span class="dc-icon">🏦</span><span class="dc-label">Guardar</span></div>
+      <div class="demand-choice" onclick="demandChoice('invest')"><span class="dc-icon">📈</span><span class="dc-label">Investir</span></div>
+      <div class="demand-choice" onclick="demandChoice('spend')"><span class="dc-icon">🛒</span><span class="dc-label">Gastar</span></div>
+    </div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p6-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      A <strong>demanda por moeda</strong> tem três motivos: transação (compras), precaução (imprevistos) e especulação (oportunidades).
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p6-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  function loadEvent() {
+    const e = events[eventIdx];
+    document.getElementById('p6-icon').textContent = e.icon;
+    document.getElementById('p6-title').textContent = e.title;
+    document.getElementById('p6-desc').textContent = e.desc;
+    document.querySelectorAll('.demand-choice').forEach(c=>{ c.style.pointerEvents=''; c.style.opacity='1'; });
+  }
+  loadEvent();
+
+  let answered = 0;
+  window.demandChoice = function(choice) {
+    playClick();
+    const e = events[eventIdx];
+    const correct = choice === e.best;
+    if(choice==='spend') demandLevel = Math.max(10, demandLevel-15);
+    else if(choice==='save') demandLevel = Math.min(90, demandLevel+15);
+    else demandLevel = Math.min(90, demandLevel+10);
+    document.getElementById('p6-fill').style.width = demandLevel+'%';
+    showFeedback(correct, correct ? `✅ ${e.reason} +10 pts!` : `💡 ${e.reason}`);
+    if(correct) addScore(10);
+    document.querySelectorAll('.demand-choice').forEach(c=>{ c.style.pointerEvents='none'; c.style.opacity='0.5'; });
+    eventIdx++; answered++;
+    if(answered >= events.length) {
+      setTimeout(()=>{
+        document.getElementById('p6-lesson').classList.add('show');
+        document.getElementById('p6-next').style.display='inline-flex';
+      }, 1000);
+    } else {
+      setTimeout(()=>{ loadEvent(); }, 1000);
+    }
+  };
+}
+
+// ════════════════════════════════════════════════
+// PHASE 7 – QUANTITY THEORY
+// ════════════════════════════════════════════════
+function renderPhase7() {
+  let M=50, V=5, P=0, Q=50;
+  let interactions = 0;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🔬</div>
+      <div><div class="phase-num">Fase 7 de 10</div><div class="phase-title">Teoria Quantitativa</div></div>
+    </div>
+    <div class="phase-story">📐 Ajuste os sliders e veja como a inflação reage: <span class="sigla" title="M = Oferta de Moeda, V = Velocidade, P = Nível de Preços, Q = Produção">MV = PQ</span></div>
+    <div class="equation-display">
+      <span class="eq-part"><span class="sigla" title="Oferta de Moeda">M</span></span><span class="eq-val" id="eq-M">50</span>
+      <span class="eq-part"> × <span class="sigla" title="Velocidade">V</span></span><span class="eq-val" id="eq-V">5</span>
+      <span class="eq-part"> = <span class="sigla" title="Nível de Preços">P</span></span><span class="eq-val" id="eq-P" style="color:var(--red)">250</span>
+      <span class="eq-part"> × <span class="sigla" title="Produção">Q</span></span><span class="eq-val" id="eq-Q">50</span>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-row"><span class="slider-label">💵 Moeda (M)</span><input type="range" min="10" max="200" value="50" id="sl-M" oninput="updateQT('M',this.value)"><span class="slider-val" id="sv-M">50</span></div>
+      <div class="slider-row"><span class="slider-label">⚡ Velocidade (V)</span><input type="range" min="1" max="10" value="5" id="sl-V" oninput="updateQT('V',this.value)"><span class="slider-val" id="sv-V">5</span></div>
+      <div class="slider-row"><span class="slider-label">🏭 Produção (Q)</span><input type="range" min="10" max="200" value="50" id="sl-Q" oninput="updateQT('Q',this.value)"><span class="slider-val" id="sv-Q">50</span></div>
+    </div>
+    <div class="inflation-indicator inf-mid" id="p7-inflation">⚖️ Inflação moderada</div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p7-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      Se M (moeda) cresce mais que Q (produção), P (preços) sobe — é a <strong>inflação</strong>. Por isso emitir dinheiro sem aumento de produção gera inflação!
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p7-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  window.updateQT = function(param, val) {
+    playDrop();
+    val = parseInt(val);
+    if(param==='M') M=val;
+    if(param==='V') V=val;
+    if(param==='Q') Q=val;
+    P = (M*V)/Q;
+    document.getElementById('eq-M').textContent=M;
+    document.getElementById('eq-V').textContent=V;
+    document.getElementById('eq-P').textContent=Math.round(P);
+    document.getElementById('eq-Q').textContent=Q;
+    document.getElementById('sv-'+param).textContent=val;
+    const infEl = document.getElementById('p7-inflation');
+    if(P < 8){ infEl.className='inflation-indicator inf-low'; infEl.textContent='📉 Deflação'; }
+    else if(P < 20){ infEl.className='inflation-indicator inf-mid'; infEl.textContent='⚖️ Inflação moderada'; }
+    else { infEl.className='inflation-indicator inf-high'; infEl.textContent='🔥 Alta inflação!'; }
+    interactions++;
+    if(interactions >= 3) {
+      addScore(20);
+      document.getElementById('p7-lesson').classList.add('show');
+      document.getElementById('p7-next').style.display='inline-flex';
+    }
+  };
+}
+
+// ════════════════════════════════════════════════
+// PHASE 8 – INTERMEDIARIES
+// ════════════════════════════════════════════════
+function renderPhase8() {
+  const savers = ['👴 João','👩 Maria','🏢 Empresa'];
+  const intermediaries = ['🏦 Banco','🤝 Cooperativa','💻 Fintech'];
+  const borrowers = ['🏠 Família','🏗️ Construtora','👨‍💼 Empreendedor'];
+  let connCount = 0, step = 0, picked = [];
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🌐</div>
+      <div><div class="phase-num">Fase 8 de 10</div><div class="phase-title">Intermediários Financeiros</div></div>
+    </div>
+    <div class="phase-story">🔗 Conecte poupadores → intermediários → tomadores de empréstimo.</div>
+    <p style="font-size:14px;color:var(--gold);margin-bottom:12px" id="p8-hint">Passo 1: Clique em um <strong>Poupador</strong></p>
+    <div class="connect-cols">
+      <div class="connect-col">
+        <div style="font-size:12px;color:var(--teal);text-align:center;margin-bottom:6px;font-weight:700">POUPADORES</div>
+        ${savers.map((s,i)=>`<div class="connect-node saver" data-type="saver" data-idx="${i}" onclick="pickNode8('saver',${i},this)">${s}</div>`).join('')}
+      </div>
+      <div class="connect-col">
+        <div style="font-size:12px;color:var(--gold);text-align:center;margin-bottom:6px;font-weight:700">INTERMEDIÁRIOS</div>
+        ${intermediaries.map((s,i)=>`<div class="connect-node intermediary" data-type="inter" data-idx="${i}" onclick="pickNode8('inter',${i},this)">${s}</div>`).join('')}
+      </div>
+      <div class="connect-col">
+        <div style="font-size:12px;color:var(--green);text-align:center;margin-bottom:6px;font-weight:700">TOMADORES</div>
+        ${borrowers.map((s,i)=>`<div class="connect-node borrower" data-type="borrow" data-idx="${i}" onclick="pickNode8('borrow',${i},this)">${s}</div>`).join('')}
+      </div>
+    </div>
+    <div class="connections-count" id="p8-count">Conexões: 0 / 3</div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p8-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      Os <strong>intermediários financeiros</strong> conectam poupadores (quem tem dinheiro) com tomadores (quem precisa). Isso é essencial para a economia!
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p8-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  window.pickNode8 = function(type, idx, el) {
+    playClick();
+    if(step === 0 && type === 'saver') {
+      picked = [el]; el.classList.add('selected');
+      step = 1;
+      document.getElementById('p8-hint').innerHTML = 'Passo 2: Clique em um <strong style="color:var(--gold)">Intermediário</strong>';
+    } else if(step === 1 && type === 'inter') {
+      picked.push(el); el.classList.add('selected');
+      step = 2;
+      document.getElementById('p8-hint').innerHTML = 'Passo 3: Clique em um <strong style="color:var(--green)">Tomador</strong>';
+    } else if(step === 2 && type === 'borrow') {
+      picked.push(el);
+      addScore(10); connCount++;
+      picked.forEach(p=>{ p.classList.remove('selected'); p.classList.add('connected'); p.style.pointerEvents='none'; });
+      showFeedback(true, `✅ Conexão ${connCount} feita! +10 pts`);
+      document.getElementById('p8-count').textContent = `Conexões: ${connCount} / 3`;
+      picked = []; step = 0;
+      if(connCount < 3) document.getElementById('p8-hint').innerHTML = 'Passo 1: Clique em outro <strong>Poupador</strong>';
+      if(connCount >= 3) {
+        setTimeout(()=>{
+          document.getElementById('p8-lesson').classList.add('show');
+          document.getElementById('p8-next').style.display='inline-flex';
+        }, 800);
+      }
+    }
+  };
+}
+
+// ════════════════════════════════════════════════
+// PHASE 9 – POLICY
+// ════════════════════════════════════════════════
+function renderPhase9() {
+  let inflation = 70, employment = 60, gdp = 55;
+  let rounds = 0;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🎛️</div>
+      <div><div class="phase-num">Fase 9 de 10</div><div class="phase-title">Política Monetária</div></div>
+    </div>
+    <div class="phase-story">🎯 Controle a inflação com decisões de política monetária! A <span class="sigla" title="Taxa Selic = taxa básica de juros da economia">Selic</span> é a principal ferramenta.</div>
+    <div class="policy-target">🎯 Meta: <strong>4,5%</strong> de inflação</div>
+    <div class="policy-rounds" id="p9-rounds">Rodadas: 3</div>
+    <div class="meters-grid">
+      <div class="meter-card">
+        <span class="meter-icon">🔥</span>
+        <div class="meter-label">Inflação</div>
+        <div class="meter-bar"><div class="meter-fill inf" id="m-inf" style="width:70%"></div></div>
+        <div class="meter-val" id="mv-inf">Alta</div>
+      </div>
+      <div class="meter-card">
+        <span class="meter-icon">👷</span>
+        <div class="meter-label">Emprego</div>
+        <div class="meter-bar"><div class="meter-fill emp" id="m-emp" style="width:60%"></div></div>
+        <div class="meter-val" id="mv-emp">Bom</div>
+      </div>
+      <div class="meter-card">
+        <span class="meter-icon">📊</span>
+        <div class="meter-label"><span class="sigla" title="Produto Interno Bruto = soma de toda a riqueza produzida">PIB</span></div>
+        <div class="meter-bar"><div class="meter-fill gdp" id="m-gdp" style="width:55%"></div></div>
+        <div class="meter-val" id="mv-gdp">Moderado</div>
+      </div>
+    </div>
+    <div class="policy-btns">
+      <div class="policy-btn" onclick="policyDecision('raise')"><span class="pb-icon">📈</span><div class="pb-label">Aumentar <span class="sigla" title="Taxa Selic">Selic</span></div></div>
+      <div class="policy-btn" onclick="policyDecision('keep')"><span class="pb-icon">⏸️</span><div class="pb-label">Manter</div></div>
+      <div class="policy-btn" onclick="policyDecision('cut')"><span class="pb-icon">📉</span><div class="pb-label">Reduzir <span class="sigla" title="Taxa Selic">Selic</span></div></div>
+    </div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div class="lesson-box" id="p9-lesson">
+      <div class="lesson-title">💡 Lição</div>
+      Juros mais altos combatem a inflação, mas podem reduzir emprego e <span class="sigla" title="Produto Interno Bruto">PIB</span>. O equilíbrio é o desafio da política monetária!
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p9-next" style="display:none" onclick="nextPhase()">Próxima Missão →</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  function updateMeters() {
+    document.getElementById('m-inf').style.width = inflation+'%';
+    document.getElementById('m-emp').style.width = employment+'%';
+    document.getElementById('m-gdp').style.width = gdp+'%';
+    document.getElementById('mv-inf').textContent = inflation>65?'Alta':inflation<35?'Baixa':'Meta ✅';
+    document.getElementById('mv-emp').textContent = employment>65?'Alto':employment<35?'Baixo':'Médio';
+    document.getElementById('mv-gdp').textContent = gdp>65?'Alto':gdp<35?'Baixo':'Moderado';
+  }
+
+  window.policyDecision = function(action) {
+    playClick();
+    rounds++;
+    document.getElementById('p9-rounds').textContent = `Rodadas: ${3-rounds}`;
+    
+    if(action==='raise') {
+      inflation = Math.max(20, inflation-18);
+      employment = Math.max(20, employment-8);
+      gdp = Math.max(20, gdp-8);
+      if(inflation >= 35 && inflation <= 65) {
+        showFeedback(true, '✅ Inflação controlada! +20 pts');
+        addScore(20);
+      } else {
+        showFeedback(false, '⚠️ Aumento de juros pode prejudicar o emprego.');
+        addScore(5);
+      }
+    } else if(action==='cut') {
+      inflation = Math.min(80, inflation+10);
+      employment = Math.min(80, employment+8);
+      gdp = Math.min(80, gdp+8);
+      if(inflation < 35) {
+        showFeedback(true, '✅ Estimulou a economia! +10 pts');
+        addScore(10);
+      } else {
+        showFeedback(false, '⚠️ Reduzir juros com inflação alta piora a situação.');
+        addScore(5);
+      }
+    } else {
+      showFeedback(false, '⚠️ Manter juros não resolve a situação atual.');
+      addScore(5);
+    }
+    updateMeters();
+    if(rounds >= 3) {
+      setTimeout(()=>{
+        document.getElementById('p9-lesson').classList.add('show');
+        document.getElementById('p9-next').style.display='inline-flex';
+        document.querySelectorAll('.policy-btn').forEach(b=>b.style.pointerEvents='none');
+      }, 1000);
+    }
+  };
+}
+
+// ════════════════════════════════════════════════
+// PHASE 10 – QUIZ
+// ════════════════════════════════════════════════
+function renderPhase10() {
+  const questions = [
+    {
+      q: 'Qual tecnologia é emitida pelo <span class="sigla" title="Banco Central">BC</span> do Brasil?',
+      opts: ['₿ Bitcoin','💳 Cartão','🏦 Real Digital (<span class="sigla" title="Central Bank Digital Currency">CBDC</span>)','📲 Pix'],
+      correct: 2, explain: 'O Real Digital é a <span class="sigla" title="Central Bank Digital Currency">CBDC</span> do Brasil, emitida e controlada pelo <span class="sigla" title="Banco Central">BC</span>.'
+    },
+    {
+      q: 'O <span class="sigla" title="Pagamento Instantâneo">Pix</span> foi lançado em qual ano?',
+      opts: ['2015','2018','2020','2023'],
+      correct: 2, explain: 'O <span class="sigla" title="Pagamento Instantâneo">Pix</span> foi lançado em novembro de 2020.'
+    },
+    {
+      q: 'Qual o principal risco do Bitcoin?',
+      opts: ['É controlado pelo governo','Alta volatilidade','É muito lento','Precisa de internet'],
+      correct: 1, explain: 'A alta volatilidade é o principal risco: o preço pode cair 50% em dias.'
+    },
+    {
+      q: 'Uma <span class="sigla" title="Central Bank Digital Currency">CBDC</span> difere de criptomoeda porque:',
+      opts: ['É anônima','É emitida pelo Estado','Não pode ser usada','É privada'],
+      correct: 1, explain: '<span class="sigla" title="Central Bank Digital Currency">CBDCs</span> são emitidas por bancos centrais e têm valor garantido pelo Estado.'
+    },
+    {
+      q: 'Em 2050, o que dominará os pagamentos?',
+      opts: ['Dinheiro físico','Tecnologia desconhecida','Cheques','Nenhuma'],
+      correct: 1, explain: 'O futuro é incerto — novas tecnologias surgirão continuamente!'
+    },
+  ];
+
+  let qIdx = 0;
+
+  const html = `
+  <div class="phase-card">
+    <div class="phase-header">
+      <div class="phase-icon">🚀</div>
+      <div><div class="phase-num">Fase 10 de 10</div><div class="phase-title">Moedas Digitais</div></div>
+    </div>
+    <div class="phase-story">🦠 Última batalha! Responda as perguntas sobre moedas digitais.</div>
+    <div class="tech-cards">
+      <div class="tech-card"><span class="tech-icon">💵</span><div class="tech-name">Físico</div><div class="tech-desc">Notas e moedas</div></div>
+      <div class="tech-card"><span class="tech-icon">📲</span><div class="tech-name"><span class="sigla" title="Pagamento Instantâneo">Pix</span></div><div class="tech-desc">Instantâneo</div></div>
+      <div class="tech-card"><span class="tech-icon">🏦</span><div class="tech-name">Real Digital</div><div class="tech-desc"><span class="sigla" title="Central Bank Digital Currency">CBDC</span></div></div>
+      <div class="tech-card"><span class="tech-icon">₿</span><div class="tech-name">Cripto</div><div class="tech-desc">Descentralizada</div></div>
+    </div>
+    <div class="quiz-progress-text" id="p10-prog">Pergunta 1 de ${questions.length}</div>
+    <div class="quiz-q" id="p10-q"></div>
+    <div class="quiz-opts" id="p10-opts"></div>
+    <div id="phase-feedback" class="feedback"></div>
+    <div style="font-size:14px;color:var(--text-muted);margin-top:10px;display:none;padding:12px;background:rgba(0,180,216,0.05);border-radius:12px" id="p10-explain"></div>
+    <div class="lesson-box" id="p10-lesson">
+      <div class="lesson-title">🎉 Missão Cumprida!</div>
+      Você derrotou o vírus Inflação X! O futuro da moeda será moldado por <strong><span class="sigla" title="Central Bank Digital Currency">CBDCs</span>, criptomoedas e pagamentos instantâneos</strong>.
+    </div>
+    <div class="next-area"><button class="btn btn-primary" id="p10-next" style="display:none" onclick="nextPhase()">🏆 Ver Resultado!</button></div>
+  </div>`;
+
+  document.getElementById('phase-container').innerHTML = html;
+
+  function loadQ() {
+    if(qIdx >= questions.length) { finishQuiz(); return; }
+    const q = questions[qIdx];
+    document.getElementById('p10-prog').textContent = `Pergunta ${qIdx+1} de ${questions.length}`;
+    document.getElementById('p10-q').innerHTML = q.q;
+    document.getElementById('p10-explain').style.display='none';
+    document.getElementById('p10-explain').innerHTML='';
+    document.getElementById('phase-feedback').className='feedback';
+    const optsEl = document.getElementById('p10-opts');
+    optsEl.innerHTML = '';
+    const letters = ['A','B','C','D'];
+    q.opts.forEach((opt,i)=>{
+      const btn = document.createElement('div');
+      btn.className='quiz-opt';
+      btn.innerHTML=`<div class="opt-marker">${letters[i]}</div>${opt}`;
+      btn.onclick=()=>answerQ(i, q, optsEl);
+      optsEl.appendChild(btn);
+    });
+  }
+
+  function answerQ(i, q, optsEl) {
+    const opts = optsEl.querySelectorAll('.quiz-opt');
+    opts.forEach(o=>o.classList.add('disabled'));
+    opts[q.correct].classList.add('correct');
+    const explainEl = document.getElementById('p10-explain');
+    explainEl.style.display='block';
+    explainEl.innerHTML='💡 '+q.explain;
+    if(i===q.correct){
+      opts[i].classList.add('correct');
+      showFeedback(true, '✅ Correto! +20 pontos!');
+      addScore(20);
+    } else {
+      opts[i].classList.add('wrong');
+      showFeedback(false, '❌ A resposta correta está destacada.');
+    }
+    qIdx++;
+    setTimeout(()=>loadQ(), 1500);
+  }
+
+  function finishQuiz() {
+    document.getElementById('p10-lesson').classList.add('show');
+    document.getElementById('p10-next').style.display='inline-flex';
+    playFanfare();
+  }
+
+  loadQ();
+}
+
+// ─── INIT ──────────────────────────────────────
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.body.addEventListener('click', ()=>{
+    if(!audioCtx) getAudio();
+  }, { once: true });
+});
+</script>
+</body>
+</html>
